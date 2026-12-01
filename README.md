@@ -2,7 +2,7 @@
 
 Unofficial Laravel package for [tibor-src/xai-sdk-php](https://github.com/tibor-src/xai-sdk-php).
 
-This package is not published or maintained by xAI. It registers that PHP client's `SpaceXSI` class in the Laravel container. `SpaceXAI` remains a deprecated alias of the same binding. Request and response behavior comes from `tibor-src/xai-sdk-php`.
+This package is not published or maintained by xAI. It registers that PHP client's `SpaceXSI` class in the Laravel container. `Grok` is an alias of the same binding. `SpaceXAI` remains a deprecated alias. Request and response behavior comes from `tibor-src/xai-sdk-php`.
 
 ## Install
 
@@ -10,13 +10,13 @@ This package is not published or maintained by xAI. It registers that PHP client
 composer require tibor-src/xai-sdk-laravel
 ```
 
-Requires PHP 8.2 or newer and `tibor-src/xai-sdk-php` 0.2.11.1 or newer. Set `XAI_API_KEY` in the environment, then publish the config if you want to override the client's constructor options:
+Requires PHP 8.2 or newer and `tibor-src/xai-sdk-php` 0.2.12 or newer. Set `XAI_API_KEY` or `GROK_API_KEY` in the environment (`XAI_API_KEY` is used when both are set), then publish the config if you want to override the client's constructor options:
 
 ```bash
 php artisan vendor:publish --tag=xai-config
 ```
 
-The published `config/xai.php` reads `XAI_API_KEY`. Leave the other values `null` to keep the PHP client's defaults.
+The published `config/xai.php` reads `XAI_API_KEY`, then `GROK_API_KEY` if `XAI_API_KEY` is unset or empty. Leave the other values `null` to keep the PHP client's defaults. When `api_key` is empty, the PHP client still reads those two variables itself, with the same order.
 
 ## Usage
 
@@ -35,7 +35,7 @@ echo $response->toText();
 
 The client sends `store` as `false` unless you opt in. That differs from the API wire default. With storage disabled, it requests encrypted reasoning content so `$response->toInput()` can preserve context between turns. A create call that omits `stream` is sent as a stream and returned as the finished response. Pass `'stream' => false` for one JSON response, or `'stream' => true` for a `ResponseStream`.
 
-`TiborSrc\XaiSdkLaravel\Facades\SpaceXSI` resolves the same container binding. `TiborSrc\XaiSdkLaravel\Facades\SpaceXAI` still resolves that binding and is deprecated. Resources are public properties on the client, so call them on the resolved instance: `SpaceXSI::getFacadeRoot()->responses->create(...)`.
+`TiborSrc\XaiSdkLaravel\Facades\SpaceXSI` and `TiborSrc\XaiSdkLaravel\Facades\Grok` resolve the same container binding. `TiborSrc\XaiSdkLaravel\Facades\SpaceXAI` still resolves that binding and is deprecated. Resources are public properties on the client, so call them on the resolved instance: `SpaceXSI::getFacadeRoot()->responses->create(...)`.
 
 `config/xai.php` passes `timeout` and `idle_timeout` through to the PHP client. Null keeps the client's default. `0`, a negative value, or anything longer than 24 hours becomes 24 hours. The same 24-hour cap applies to `videos->wait()` and `batches->wait()`: a `timeout` or `interval` longer than 24 hours means 24 hours. A `wait()` `timeout` of `0` or less still expires at once, and an `interval` of `0` or less still polls again without a pause.
 
@@ -54,6 +54,24 @@ The binding is the PHP client. It exposes:
 - `voice` (`speak`, `transcribe`, `list`, `get`, `custom`, `clientSecrets`)
 - `tokenizer` (`encode`)
 - `account` (`apiKey`)
+
+## xai-sdk-php 0.2.12
+
+The resolved client uses `tibor-src/xai-sdk-php` 0.2.12 (`@xai-official/sdk` 0.2.12). This package requires `^0.2.12`.
+
+- `TiborSrc\XaiSdkPhp\Grok` is an alias of `SpaceXSI`. The container binds one client under `SpaceXSI`, `Grok`, and the deprecated `SpaceXAI` keys. `TiborSrc\XaiSdkLaravel\Facades\Grok` resolves that same instance. `Grok` is not deprecated.
+- `config/xai.php` reads `XAI_API_KEY`, then `GROK_API_KEY` if `XAI_API_KEY` is unset or empty. When `api_key` is empty, the PHP client reads those two variables in the same order. `XAI_API_KEY` is used when both are set. A non-empty `api_key` still overrides both. The missing-key error names both variables.
+- A request sends `user-agent: xai-sdk/0.2.12 (php)` unless `default_headers` already sets `user-agent`.
+- `xai-sdk-version` is `php/0.2.12` on every request. A value set in `default_headers` is replaced with that.
+
+```php
+use TiborSrc\XaiSdkLaravel\Facades\Grok;
+use TiborSrc\XaiSdkPhp\Grok as GrokClient;
+
+$client = app(GrokClient::class);
+
+echo Grok::getFacadeRoot() === $client ? 'same client' : 'different';
+```
 
 ## xai-sdk-php 0.2.11.1
 

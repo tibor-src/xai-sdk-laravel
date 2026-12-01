@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
+use TiborSrc\XaiSdkPhp\Grok;
 use TiborSrc\XaiSdkPhp\SpaceXAI;
 use TiborSrc\XaiSdkPhp\SpaceXSI;
 use UnexpectedValueException;
@@ -22,7 +23,9 @@ final class XaiSdkLaravelServiceProvider extends ServiceProvider
             return new SpaceXSI(self::clientOptions(self::config($app)));
         });
 
-        // SpaceXAI is a deprecated alias of SpaceXSI. The two names are different container keys.
+        // Grok and SpaceXAI are aliases of SpaceXSI. The names are different container keys.
+        // SpaceXAI is deprecated; Grok is not.
+        $this->app->alias(SpaceXSI::class, Grok::class);
         $this->app->alias(SpaceXSI::class, SpaceXAI::class);
     }
 

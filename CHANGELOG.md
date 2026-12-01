@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.2.12] - 2026-12-01
+
+Require `tibor-src/xai-sdk-php` `^0.2.12`, in line with `@xai-official/sdk` 0.2.12. The previous Laravel release (`v0.2.11.1`) allowed `^0.2.11.1`. Use `v0.2.12`, not `0.2.11.1`.
+
+- `TiborSrc\XaiSdkPhp\Grok` is an alias of `SpaceXSI`. The container binds one client under `SpaceXSI`, `Grok`, and the deprecated `SpaceXAI` keys. `TiborSrc\XaiSdkLaravel\Facades\Grok` resolves that same instance. `Grok` is not deprecated.
+- `config/xai.php` reads `XAI_API_KEY`, then `GROK_API_KEY` if `XAI_API_KEY` is unset or empty. When `api_key` is empty, the PHP client reads those two variables in the same order. `XAI_API_KEY` is used when both are set. A non-empty `api_key` still overrides both. The missing-key error names both variables.
+- A request sends `user-agent: xai-sdk/0.2.12 (php)` unless `default_headers` already sets `user-agent`.
+- `xai-sdk-version` is `php/0.2.12` on every request. A value set in `default_headers` is replaced with that.
+
+Not part of the Laravel layer:
+
+- `SDK_VERSION` lives in `xai-sdk-php`. This package does not set the version string.
+- `Env::apiKey()` and the missing-key error live in `xai-sdk-php`. Laravel only forwards a non-empty `api_key` and otherwise lets the PHP client read the environment.
+- The TypeScript `Grok` export, `src/index.ts` re-export, and ESM/CJS package smoke (`scripts/test-package.mjs`) are Node packaging. This package is the Composer package `tibor-src/xai-sdk-laravel`. The PHP `class_alias`, the container alias, and the Laravel facade cover `Grok`.
+- Dual npm name `@grok/sdk` is TypeScript-only. This package remains `tibor-src/xai-sdk-laravel`.
+- Browser missing-key wording is TypeScript-only. PHP has no browser path.
+
 ## [0.2.11.1] - 2026-11-26
 
 Require `tibor-src/xai-sdk-php` `^0.2.11.1`, in line with `@xai-official/sdk` 0.2.11. Packagist locked published `0.2.11` to the v0.2.10 commit, so this package requires the 0.2.11.1 subversion (the installable 0.2.11 port). The previous Laravel release (`v0.2.10`) allowed `^0.2.10`. `^0.2.11` is not used because it would allow that locked Packagist 0.2.11.

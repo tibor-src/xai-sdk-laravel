@@ -114,6 +114,68 @@ function fakeFetch(array &$requests): Closure
 }
 
 /**
+ * Sets or clears both API key variables so a key in the shell cannot change a result.
+ *
+ * @template T
+ *
+ * @param  array{XAI_API_KEY?: string, GROK_API_KEY?: string}  $keys
+ * @param  callable(): T  $callback
+ * @return T
+ */
+function withApiKeys(array $keys, callable $callback): mixed
+{
+    $names = ['XAI_API_KEY', 'GROK_API_KEY'];
+    $previous = [];
+
+    foreach ($names as $name) {
+        $getenv = getenv($name);
+        $previous[$name] = [
+            'getenv' => $getenv === false ? null : $getenv,
+            'getenvSet' => $getenv !== false,
+            'env' => $_ENV[$name] ?? null,
+            'envSet' => array_key_exists($name, $_ENV),
+            'server' => $_SERVER[$name] ?? null,
+            'serverSet' => array_key_exists($name, $_SERVER),
+        ];
+
+        if (array_key_exists($name, $keys)) {
+            putenv($name.'='.$keys[$name]);
+            $_ENV[$name] = $keys[$name];
+            $_SERVER[$name] = $keys[$name];
+        } else {
+            putenv($name);
+            unset($_ENV[$name], $_SERVER[$name]);
+        }
+    }
+
+    try {
+        return $callback();
+    } finally {
+        foreach ($names as $name) {
+            $prev = $previous[$name];
+
+            if ($prev['getenvSet']) {
+                putenv($name.'='.$prev['getenv']);
+            } else {
+                putenv($name);
+            }
+
+            if ($prev['envSet']) {
+                $_ENV[$name] = $prev['env'];
+            } else {
+                unset($_ENV[$name]);
+            }
+
+            if ($prev['serverSet']) {
+                $_SERVER[$name] = $prev['server'];
+            } else {
+                unset($_SERVER[$name]);
+            }
+        }
+    }
+}
+
+/**
  * @template T
  *
  * @param  callable(): T  $callback
@@ -121,42 +183,11 @@ function fakeFetch(array &$requests): Closure
  */
 function withApiKey(?string $key, callable $callback): mixed
 {
-    $snapshot = [
-        'getenv' => getenv('XAI_API_KEY'),
-        'env' => $_ENV['XAI_API_KEY'] ?? null,
-        'env_set' => array_key_exists('XAI_API_KEY', $_ENV),
-        'server' => $_SERVER['XAI_API_KEY'] ?? null,
-        'server_set' => array_key_exists('XAI_API_KEY', $_SERVER),
-    ];
+    $keys = [];
 
-    if ($key === null) {
-        putenv('XAI_API_KEY');
-        unset($_ENV['XAI_API_KEY'], $_SERVER['XAI_API_KEY']);
-    } else {
-        putenv('XAI_API_KEY='.$key);
-        $_ENV['XAI_API_KEY'] = $key;
-        $_SERVER['XAI_API_KEY'] = $key;
+    if ($key !== null) {
+        $keys['XAI_API_KEY'] = $key;
     }
 
-    try {
-        return $callback();
-    } finally {
-        if (is_string($snapshot['getenv']) && $snapshot['getenv'] !== '') {
-            putenv('XAI_API_KEY='.$snapshot['getenv']);
-        } else {
-            putenv('XAI_API_KEY');
-        }
-
-        if ($snapshot['env_set'] === true) {
-            $_ENV['XAI_API_KEY'] = $snapshot['env'];
-        } else {
-            unset($_ENV['XAI_API_KEY']);
-        }
-
-        if ($snapshot['server_set'] === true) {
-            $_SERVER['XAI_API_KEY'] = $snapshot['server'];
-        } else {
-            unset($_SERVER['XAI_API_KEY']);
-        }
-    }
+    return withApiKeys($keys, $callback);
 }

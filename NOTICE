@@ -6,4 +6,4 @@ It depends on tibor-src/xai-sdk-php.
 
 tibor-src/xai-sdk-php is an independent port of the experimental
 SpaceXSI TypeScript SDK and is not published or maintained by xAI.
-SpaceXAI remains a deprecated alias of SpaceXSI.
+Grok is an alias of SpaceXSI. SpaceXAI remains a deprecated alias.

@@ -2,23 +2,28 @@
 
 declare(strict_types=1);
 
+use TiborSrc\XaiSdkLaravel\Facades\Grok as GrokFacade;
 use TiborSrc\XaiSdkLaravel\Facades\SpaceXAI as SpaceXAIFacade;
 use TiborSrc\XaiSdkLaravel\Facades\SpaceXSI as SpaceXSIFacade;
 use TiborSrc\XaiSdkPhp\Credentials;
+use TiborSrc\XaiSdkPhp\Grok;
 use TiborSrc\XaiSdkPhp\Http\HttpRequest;
 use TiborSrc\XaiSdkPhp\ModelResponse;
 use TiborSrc\XaiSdkPhp\SpaceXAI;
 use TiborSrc\XaiSdkPhp\SpaceXSI;
 use TiborSrc\XaiSdkPhp\Transport;
 
-it('binds one SpaceXSI client and keeps SpaceXAI as the same instance', function () {
+it('binds one SpaceXSI client and keeps Grok and SpaceXAI as the same instance', function () {
     $first = $this->app->make(SpaceXSI::class);
     $second = $this->app->make(SpaceXSI::class);
+    $grok = $this->app->make(Grok::class);
     $alias = $this->app->make(SpaceXAI::class);
 
     expect($first)->toBeInstanceOf(SpaceXSI::class)
+        ->and($first)->toBeInstanceOf(Grok::class)
         ->and($first)->toBeInstanceOf(SpaceXAI::class)
         ->and($second)->toBe($first)
+        ->and($grok)->toBe($first)
         ->and($alias)->toBe($first)
         ->and(Credentials::get($first))->toBe('test-key')
         ->and($first->baseURL)->toBe(Transport::DEFAULT_BASE_URL)
@@ -108,6 +113,47 @@ it('reads XAI_API_KEY when the config value is empty', function () {
     });
 });
 
+it('reads GROK_API_KEY when the config value is empty and XAI_API_KEY is unset', function () {
+    config(['xai.api_key' => null]);
+
+    withApiKeys(['GROK_API_KEY' => 'grok-env-key'], function () {
+        expect(Credentials::get($this->app->make(SpaceXSI::class)))->toBe('grok-env-key');
+    });
+});
+
+it('prefers XAI_API_KEY to GROK_API_KEY when the config value is empty', function () {
+    config(['xai.api_key' => null]);
+
+    withApiKeys(['XAI_API_KEY' => 'xai-env-key', 'GROK_API_KEY' => 'grok-env-key'], function () {
+        expect(Credentials::get($this->app->make(SpaceXSI::class)))->toBe('xai-env-key');
+    });
+});
+
+it('falls back to GROK_API_KEY when the config value is empty and XAI_API_KEY is empty', function () {
+    config(['xai.api_key' => null]);
+
+    withApiKeys(['XAI_API_KEY' => '', 'GROK_API_KEY' => 'grok-env-key'], function () {
+        expect(Credentials::get($this->app->make(SpaceXSI::class)))->toBe('grok-env-key');
+    });
+});
+
+it('treats an empty GROK_API_KEY as unset when the config value is empty', function () {
+    config(['xai.api_key' => '']);
+
+    withApiKeys(['GROK_API_KEY' => ''], function () {
+        expect(fn () => $this->app->make(SpaceXSI::class))
+            ->toThrow(RuntimeException::class, 'SpaceXSI: apiKey is missing (set XAI_API_KEY or GROK_API_KEY, or pass apiKey)');
+    });
+});
+
+it('prefers the configured api_key to both environment variables', function () {
+    config(['xai.api_key' => 'option-key']);
+
+    withApiKeys(['XAI_API_KEY' => 'xai-env-key', 'GROK_API_KEY' => 'grok-env-key'], function () {
+        expect(Credentials::get($this->app->make(SpaceXSI::class)))->toBe('option-key');
+    });
+});
+
 it('refuses to build a client when the api key is missing', function () {
     $called = false;
 
@@ -122,7 +168,7 @@ it('refuses to build a client when the api key is missing', function () {
 
     withApiKey(null, function () use (&$called) {
         expect(fn () => $this->app->make(SpaceXSI::class))
-            ->toThrow(RuntimeException::class, 'SpaceXSI: apiKey is missing (set XAI_API_KEY or pass apiKey)');
+            ->toThrow(RuntimeException::class, 'SpaceXSI: apiKey is missing (set XAI_API_KEY or GROK_API_KEY, or pass apiKey)');
         expect($called)->toBeFalse();
     });
 });
@@ -175,6 +221,7 @@ it('resolves the facade to the same mocked client', function () {
 
     $resolved = SpaceXSIFacade::getFacadeRoot();
     assert($resolved instanceof SpaceXSI);
+    assert($resolved instanceof Grok);
     assert($resolved instanceof SpaceXAI);
 
     $response = $resolved->responses->create([
@@ -193,12 +240,13 @@ it('resolves the facade to the same mocked client', function () {
     expect($response)->toBeInstanceOf(ModelResponse::class)
         ->and($response->toText())->toBe('Hello world')
         ->and(SpaceXSIFacade::getFacadeRoot())->toBe($this->app->make(SpaceXSI::class))
+        ->and(GrokFacade::getFacadeRoot())->toBe($resolved)
         ->and(SpaceXAIFacade::getFacadeRoot())->toBe($resolved)
         ->and($payload['store'])->toBeTrue()
         ->and($payload)->not->toHaveKey('include');
 });
 
-it('publishes config that reads XAI_API_KEY', function () {
+it('publishes config that reads XAI_API_KEY then GROK_API_KEY', function () {
     $target = config_path('xai.php');
 
     if (is_file($target)) {
@@ -213,8 +261,9 @@ it('publishes config that reads XAI_API_KEY', function () {
     $contents = file_get_contents($target);
     assert(is_string($contents));
 
-    expect($contents)->toContain("env('XAI_API_KEY')")
+    expect($contents)->toContain("env('XAI_API_KEY') ?: env('GROK_API_KEY')")
         ->and($contents)->toContain('SpaceXSI')
+        ->and($contents)->toContain('GROK_API_KEY')
         ->and($contents)->toContain('24 hours');
 
     unlink($target);

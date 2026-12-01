@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 return [
 
-    // Passed as the SpaceXSI apiKey. When this is empty, the client reads XAI_API_KEY.
-    'api_key' => env('XAI_API_KEY'),
+    // Passed as the SpaceXSI apiKey. XAI_API_KEY wins when both are set. When this is empty, the client reads XAI_API_KEY, then GROK_API_KEY.
+    'api_key' => env('XAI_API_KEY') ?: env('GROK_API_KEY'),
 
     // Null leaves the PHP client's own default in place.
     'base_url' => null,
