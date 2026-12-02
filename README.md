@@ -1,5 +1,7 @@
 # tibor-src/xai-sdk-laravel
 
+> **Succeeded by [`tibor-src/grok-sdk-laravel`](https://github.com/tibor-src/grok-sdk-laravel).** Install with `composer require tibor-src/grok-sdk-laravel`. Packagist: [tibor-src/grok-sdk-laravel](https://packagist.org/packages/tibor-src/grok-sdk-laravel). Mapping: [UPGRADE.md](https://github.com/tibor-src/grok-sdk-laravel/blob/v0.2.13/UPGRADE.md).
+
 Unofficial Laravel package for [tibor-src/xai-sdk-php](https://github.com/tibor-src/xai-sdk-php).
 
 This package is not published or maintained by xAI. It registers that PHP client's `Grok` class in the Laravel container. `SpaceXSI` is an alias of the same binding. `SpaceXAI` remains a deprecated alias. Request and response behavior comes from `tibor-src/xai-sdk-php`.
