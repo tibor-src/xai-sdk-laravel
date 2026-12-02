@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.13] - 2026-12-02
+
+Require `tibor-src/xai-sdk-php` `^0.2.13`, in line with `@grok/sdk` 0.2.13 (also published as `@xai-official/sdk`). The previous Laravel release (`v0.2.12`) allowed `^0.2.12`. Use `v0.2.13`, not `0.2.12`.
+
+- README examples now use the `Grok` client. `SpaceXSI` and the deprecated `SpaceXAI` remain aliases of the same container binding. `TiborSrc\XaiSdkLaravel\Facades\Grok` is not deprecated.
+- A request sends `user-agent: xai-sdk/0.2.13 (php)` unless `default_headers` already sets `user-agent`.
+- `xai-sdk-version` is `php/0.2.13` on every request. A value set in `default_headers` is replaced with that.
+
+The TypeScript release also makes `@grok/sdk` the main npm package name and keeps `@xai-official/sdk` as a mirror with the same build and version (`package.json`, `scripts/prepare.mjs`, `scripts/rename-artifact.mjs`). This package has one Composer package, `tibor-src/xai-sdk-laravel`, so those publish scripts do not apply here.
+
+Not part of the Laravel layer:
+
+- `SDK_VERSION` lives in `xai-sdk-php`. This package does not set the version string.
+- `Env::apiKey()` and the missing-key error live in `xai-sdk-php`. Laravel only forwards a non-empty `api_key` and otherwise lets the PHP client read the environment.
+- The PHP class remains `SpaceXSI`; `Grok` is a `class_alias`. Config, the container alias, and the Laravel facade already cover `Grok` from 0.2.12.
+- Dual npm name `@grok/sdk` is TypeScript-only. This package remains `tibor-src/xai-sdk-laravel`.
+- Browser missing-key wording is TypeScript-only. PHP has no browser path.
+
 ## [0.2.12] - 2026-12-01
 
 Require `tibor-src/xai-sdk-php` `^0.2.12`, in line with `@xai-official/sdk` 0.2.12. The previous Laravel release (`v0.2.11.1`) allowed `^0.2.11.1`. Use `v0.2.12`, not `0.2.11.1`.
